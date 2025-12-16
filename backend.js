@@ -2,7 +2,7 @@
 // @name         ChatGPT Rate Limit - Backend
 // @namespace    http://terase.cn
 // @license      MIT
-// @version      2.0
+// @version      4.0
 // @description  A tool to know your ChatGPT Rate Limit.
 // @author       Terrasse
 // @match        https://chatgpt.com/*
@@ -10,6 +10,7 @@
 // @grant        GM.xmlHttpRequest
 // @grant        unsafeWindow
 // @connect      oai-rl.terase.cn
+// @connect      ip.sb
 // @sandbox      DOM
 // ==/UserScript==
 
@@ -99,5 +100,73 @@ window.addEventListener('click', function(event) {
     resetKey();
   }
 });
+
+// ================ Proxy Protect ================
+
+function parseIPv4(ip) {
+  const parts = ip.split(".");
+  if (parts.length !== 4) return null;
+
+  let n = 0;
+  for (const p of parts) {
+    if (p === "" || !/^\d+$/.test(p)) return null;
+    const v = Number(p);
+    if (v < 0 || v > 255) return null;
+    n = (n << 8) | v;
+  }
+  return n >>> 0;
+}
+
+function isIPv4InCIDR(ip, cidr) {
+  const [baseStr, prefixStr] = cidr.split("/");
+  if (!baseStr || prefixStr == null) return false;
+
+  const base = parseIPv4(baseStr);
+  const addr = parseIPv4(ip);
+  const prefix = Number(prefixStr);
+
+  if (base == null || addr == null) return false;
+  if (!Number.isInteger(prefix) || prefix < 0 || prefix > 32) return false;
+
+  const mask = prefix === 0 ? 0 : ((0xffffffff << (32 - prefix)) >>> 0);
+  return ((addr & mask) >>> 0) === ((base & mask) >>> 0);
+}
+
+const allowedCIDR = [
+    '47.148.0.0/16',
+];
+var current_ip = '';
+var warning_displayed = false;
+
+function checkAllowed(ip) {
+    for (const cidr of allowedCIDR) {
+        if (isIPv4InCIDR(ip, cidr)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+function checkIP() {
+    GM.xmlHttpRequest({
+        url: 'https://api.ip.sb/ip',
+        onload: function(response) {
+            current_ip = response.responseText.trim();
+            var is_allowed = checkAllowed(current_ip);
+            if (!is_allowed) {
+                console.log(`IP ${current_ip} is not allowed`);
+                if (!warning_displayed) {
+                    warning_displayed = true;
+                    alert(`Your IP ${current_ip} is not recommended.`);
+                }
+                return;
+            }
+            console.log(`IP ${current_ip} is allowed`);
+        }
+    });
+}
+
+checkIP();
+setInterval(checkIP, 60000); // 1min
 
 })();
