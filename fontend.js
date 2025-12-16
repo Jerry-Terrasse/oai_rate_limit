@@ -2,7 +2,7 @@
 // @name         ChatGPT Rate Limit - Frontend
 // @namespace    http://terase.cn
 // @license      MIT
-// @version      3.3
+// @version      4.1
 // @description  A tool to know your ChatGPT Rate Limit.
 // @author       Terrasse
 // @match        https://chatgpt.com/*
@@ -27,18 +27,24 @@ window.devarious = {
     // names in API
     "gpt-5": "GPT-5",
     "gpt-5.1": "GPT-5",
+    "gpt-5.2": "GPT-5",
     "gpt-5-instant": "GPT-5",
     "gpt-5-1-instant": "GPT-5",
+    "gpt-5-2-instant": "GPT-5",
     "gpt-5-thinking": "GPT-5-Thinking",
     "gpt-5-1-thinking": "GPT-5-Thinking",
+    "gpt-5-2-thinking": "GPT-5-Thinking",
 
     // names in switch bar
     "5": "GPT-5",
     "5.1": "GPT-5",
+    "5.2": "GPT-5",
     "5 Instant": "GPT-5",
     "5.1 Instant": "GPT-5",
+    "5.2 Instant": "GPT-5",
     "5 Thinking": "GPT-5-Thinking",
     "5.1 Thinking": "GPT-5-Thinking",
+    "5.2 Thinking": "GPT-5-Thinking",
 
     // names in switch panel
     "Auto": "GPT-5",
