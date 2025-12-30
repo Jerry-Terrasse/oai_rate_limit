@@ -2,7 +2,7 @@
 // @name         ChatGPT Rate Limit - Backend
 // @namespace    http://terase.cn
 // @license      MIT
-// @version      4.0
+// @version      4.1
 // @description  A tool to know your ChatGPT Rate Limit.
 // @author       Terrasse
 // @match        https://chatgpt.com/*
@@ -134,6 +134,7 @@ function isIPv4InCIDR(ip, cidr) {
 
 const allowedCIDR = [
     '47.148.0.0/16',
+    '47.159.0.0/16',
 ];
 var current_ip = '';
 var warning_displayed = false;
