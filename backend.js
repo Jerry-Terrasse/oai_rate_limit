@@ -2,7 +2,7 @@
 // @name         ChatGPT Rate Limit - Backend
 // @namespace    http://terase.cn
 // @license      MIT
-// @version      4.1
+// @version      5.0
 // @description  A tool to know your ChatGPT Rate Limit.
 // @author       Terrasse
 // @match        https://chatgpt.com/*
@@ -136,8 +136,11 @@ const allowedCIDR = [
     '47.148.0.0/16',
     '47.159.0.0/16',
 ];
+const overlayId = 'crl_ip_warning_overlay';
+const overlayReadySelector = '#crl_bar';
 var current_ip = '';
-var warning_displayed = false;
+var pending_overlay_ip = '';
+var overlay_ready_observer = null;
 
 function checkAllowed(ip) {
     for (const cidr of allowedCIDR) {
@@ -148,6 +151,92 @@ function checkAllowed(ip) {
     return false;
 }
 
+function isOverlayReady() {
+    return !!document.body && !!document.querySelector(overlayReadySelector);
+}
+
+function stopOverlayReadyObserver() {
+    if (overlay_ready_observer) {
+        overlay_ready_observer.disconnect();
+        overlay_ready_observer = null;
+    }
+}
+
+function flushPendingIPWarningOverlay() {
+    if (!pending_overlay_ip) {
+        return;
+    }
+    const ip = pending_overlay_ip;
+    pending_overlay_ip = '';
+    showIPWarningOverlay(ip);
+}
+
+function queueIPWarningOverlay(ip) {
+    pending_overlay_ip = ip;
+    if (isOverlayReady()) {
+        flushPendingIPWarningOverlay();
+        return;
+    }
+    if (overlay_ready_observer || !document.documentElement) {
+        return;
+    }
+    overlay_ready_observer = new MutationObserver(function() {
+        if (!isOverlayReady()) {
+            return;
+        }
+        stopOverlayReadyObserver();
+        flushPendingIPWarningOverlay();
+    });
+    overlay_ready_observer.observe(document.documentElement, { childList: true, subtree: true });
+}
+
+function removeIPWarningOverlay() {
+    pending_overlay_ip = '';
+    stopOverlayReadyObserver();
+    const overlay = document.getElementById(overlayId);
+    if (overlay) {
+        overlay.remove();
+    }
+}
+
+function showIPWarningOverlay(ip) {
+    if (!isOverlayReady()) {
+        queueIPWarningOverlay(ip);
+        return;
+    }
+    if (document.getElementById(overlayId)) {
+        return;
+    }
+
+    const host = document.createElement('div');
+    host.id = overlayId;
+    document.body.appendChild(host);
+
+    const shadow = host.attachShadow({ mode: 'open' });
+    shadow.innerHTML = renderIPWarningOverlay(ip);
+
+    const button = shadow.querySelector('button');
+    let remain = 5;
+    const timer = setInterval(function() {
+        remain -= 1;
+        if (remain > 0) {
+            button.textContent = `I understand the risks and wish to continue. (${remain}s)`;
+            return;
+        }
+        clearInterval(timer);
+        button.disabled = false;
+        button.textContent = 'I understand the risks and wish to continue.';
+    }, 1000);
+
+    button.addEventListener('click', function() {
+        if (button.disabled) {
+            return;
+        }
+        clearInterval(timer);
+        host.remove();
+    });
+}
+
 function checkIP() {
     GM.xmlHttpRequest({
         url: 'https://api.ip.sb/ip',
@@ -156,12 +245,10 @@ function checkIP() {
             var is_allowed = checkAllowed(current_ip);
             if (!is_allowed) {
                 console.log(`IP ${current_ip} is not allowed`);
-                if (!warning_displayed) {
-                    warning_displayed = true;
-                    alert(`Your IP ${current_ip} is not recommended.`);
-                }
+                showIPWarningOverlay(current_ip);
                 return;
             }
+            removeIPWarningOverlay();
             console.log(`IP ${current_ip} is allowed`);
         }
     });
@@ -169,5 +256,99 @@ function checkIP() {
 
 checkIP();
 setInterval(checkIP, 60000); // 1min
+
+function renderIPWarningOverlay(ip) {
+    return `
+        <style>
+            :host {
+                all: initial;
+            }
+            .overlay {
+                position: fixed;
+                inset: 0;
+                z-index: 2147483647;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                padding: 24px;
+                background: rgba(120, 20, 20, 0.32);
+                backdrop-filter: blur(18px) saturate(140%);
+                -webkit-backdrop-filter: blur(18px) saturate(140%);
+                font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            }
+            .panel {
+                width: min(560px, calc(100vw - 32px));
+                border: 1px solid rgba(255, 255, 255, 0.18);
+                border-radius: 24px;
+                padding: 28px 28px 22px;
+                color: #fff7f7;
+                background: linear-gradient(180deg, rgba(120, 0, 0, 0.78), rgba(62, 0, 0, 0.82));
+                box-shadow: 0 24px 80px rgba(32, 0, 0, 0.45);
+            }
+            .title {
+                margin: 0 0 12px;
+                font-size: 30px;
+                font-weight: 800;
+                line-height: 1.1;
+                letter-spacing: 0.02em;
+                text-transform: uppercase;
+            }
+            .body {
+                margin: 0;
+                color: rgba(255, 240, 240, 0.92);
+                font-size: 15px;
+                line-height: 1.65;
+            }
+            .ip {
+                display: inline-flex;
+                margin-top: 14px;
+                padding: 6px 10px;
+                border-radius: 999px;
+                background: rgba(255, 255, 255, 0.12);
+                color: #fff;
+                font-size: 13px;
+                font-weight: 600;
+                letter-spacing: 0.02em;
+            }
+            .actions {
+                margin-top: 24px;
+                display: flex;
+                justify-content: flex-end;
+            }
+            button {
+                border: 0;
+                padding: 0;
+                background: transparent;
+                color: rgba(255, 84, 84, 0.96);
+                font-size: 14px;
+                font-weight: 600;
+                line-height: 1.5;
+                cursor: pointer;
+                text-decoration: underline;
+                text-decoration-color: rgba(255, 84, 84, 0.5);
+                text-underline-offset: 3px;
+                transition: color 0.18s ease, opacity 0.18s ease;
+            }
+            button:disabled {
+                opacity: 0.42;
+                cursor: not-allowed;
+                text-decoration: none;
+            }
+            button:not(:disabled):hover {
+                color: rgba(255, 120, 120, 1);
+            }
+        </style>
+        <div class="overlay">
+            <div class="panel" role="alertdialog" aria-modal="true" aria-labelledby="crl-ip-title">
+                <h1 id="crl-ip-title" class="title">Network Warning</h1>
+                <p class="body">Your current IP address is not recommended. Please check your network configuration before continuing.</p>
+                <div class="ip">Current IP: ${ip}</div>
+                <div class="actions">
+                    <button type="button" disabled>I understand the risks and wish to continue. (5s)</button>
+                </div>
+            </div>
+        </div>
+    `;
+}
 
 })();
