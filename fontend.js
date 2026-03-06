@@ -18,10 +18,15 @@
 window.model_status = {
     "o3": -1,
     // "o4-mini-high": -1,
-    "o4-mini": -1,
+    // "o4-mini": -1,
     // "GPT-4.5": -1,
     "GPT-5": -1,
     "GPT-5-Thinking": -1,
+}
+window.model_window = {
+    "o3": "7d",
+    "GPT-5": "3h",
+    "GPT-5-Thinking": "7d",
 }
 window.devarious = [
     // names in API
@@ -118,19 +123,12 @@ function getCurrentModel() {
 }
 
 function updateStatusText() {
-    var status = window.model_status;
-    // var text = "";
-    // for (const model in status) {
-    //     text += `${model}: ${status[model]}; `;
-    // }
-    // text = text.slice(0, -2);
-
-    var model = getCurrentModel();
-    var remain = "∞";
-    if (model in status) {
-        remain = `${status[model]}`;
+    const model = getCurrentModel();
+    var remain = window.model_status[model] ?? "∞";
+    if (window.model_window[model]) {
+        remain += `/${window.model_window[model]}`;
     }
-    var text = ` [${remain}]`;
+    const text = ` [${remain}]`
     
     var bar = document.getElementById("crl_bar");
     if (bar) {
