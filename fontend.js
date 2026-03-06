@@ -23,35 +23,32 @@ window.model_status = {
     "GPT-5": -1,
     "GPT-5-Thinking": -1,
 }
-window.devarious = {
+window.devarious = [
     // names in API
-    "gpt-5": "GPT-5",
-    "gpt-5.1": "GPT-5",
-    "gpt-5.2": "GPT-5",
-    "gpt-5-instant": "GPT-5",
-    "gpt-5-1-instant": "GPT-5",
-    "gpt-5-2-instant": "GPT-5",
-    "gpt-5-thinking": "GPT-5-Thinking",
-    "gpt-5-1-thinking": "GPT-5-Thinking",
-    "gpt-5-2-thinking": "GPT-5-Thinking",
+    [/^gpt-5(\.\d+)?$/, "GPT-5"],
+    [/^gpt-5(-\d+)?-instant$/, "GPT-5"],
+    [/^gpt-5(-\d+)?-thinking$/, "GPT-5-Thinking"],
 
     // names in switch bar
-    "5": "GPT-5",
-    "5.1": "GPT-5",
-    "5.2": "GPT-5",
-    "5 Instant": "GPT-5",
-    "5.1 Instant": "GPT-5",
-    "5.2 Instant": "GPT-5",
-    "5 Thinking": "GPT-5-Thinking",
-    "5.1 Thinking": "GPT-5-Thinking",
-    "5.2 Thinking": "GPT-5-Thinking",
+    [/^5(\.\d+)?$/, "GPT-5"],
+    [/^5(\.\d+)? Instant$/, "GPT-5"],
+    [/^5(\.\d+)? Thinking$/, "GPT-5-Thinking"],
 
     // names in switch panel
-    "Auto": "GPT-5",
-    "Instant": "Instant", // a standalone mode
-    "Thinking": "GPT-5-Thinking",
-}
+    [/^Auto$/, "GPT-5"],
+    [/^Instant$/, "Instant"], // a standalone mode
+    [/^Thinking$/, "GPT-5-Thinking"],
+]
 // names after devarious: [GPT-5, GPT-5-Thinking]
+
+function normalizeModelName(text) {
+    for (const [pattern, model] of window.devarious) {
+        if (pattern.test(text)) {
+            return model;
+        }
+    }
+    return text;
+}
 
 function createTooltipHTML() {
     // Management section
@@ -117,10 +114,7 @@ function createTooltipHTML() {
 function getCurrentModel() {
     var bar = document.getElementById("crl_bar");
     var model = bar.previousElementSibling.innerText;
-    if (model in window.devarious) {
-        model = window.devarious[model];
-    }
-    return model;
+    return normalizeModelName(model);
 }
 
 function updateStatusText() {
@@ -171,10 +165,7 @@ function updateStatusText() {
             if (url.endsWith("/backend-api/f/conversation")) {
                 // console.log("Conversation Request");
                 payload = JSON.parse(payload);
-                var model = payload.model;
-                if (model in window.devarious) {
-                    model = window.devarious[model];
-                }
+                var model = normalizeModelName(payload.model);
 
                 window.postMessage({ model: model, type: "put" }, window.location.origin);
             }
@@ -362,10 +353,7 @@ function getModelTargets() {
     for (const item of menuItems) {
         const span = item.querySelector('span');
         if (span) {
-            let text = span.textContent;
-            if (text in window.devarious) {
-                text = window.devarious[text];
-            }
+            let text = normalizeModelName(span.textContent);
             targets[text] = item;
         }
     }
