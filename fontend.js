@@ -353,7 +353,10 @@ function getModelTargets() {
     for (const item of menuItems) {
         const span = item.querySelector('span');
         if (span) {
-            let text = normalizeModelName(span.textContent);
+            let text = Array.from(span.childNodes)
+                .find(node => node.nodeType === Node.TEXT_NODE)
+                ?.textContent.trim() || ''; // extract text without notation
+            text = normalizeModelName(text);
             targets[text] = item;
         }
     }
@@ -405,7 +408,10 @@ function switchModel(target) {
     setTimeout(() => {
         if (window.switch_state !== 'DONE') {
             console.log(`Failed to switch to ${target}`);
-            console.log(`Available targets: ${Object.keys(targets)}`)
+            console.log(`Available targets: ${Object.keys(targets)}`);
+            Object.keys(targets).forEach(key => {
+                console.log(`Target ${key}: ${targets[key].outerHTML}`);
+            });
             window.switch_state = 'DONE';
         }
     }, 1000);
