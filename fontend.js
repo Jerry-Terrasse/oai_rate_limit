@@ -315,9 +315,9 @@ setTimeout(() => {
 // ====== Model Switcher ======
 
 var mapping = {
-    '1': 'GPT-4.1', // 1
+    // '1': 'GPT-4.1', // 1
     '3': 'o3', // 3
-    '4': 'o4-mini', // 4
+    // '4': 'o4-mini', // 4
     '5': ['GPT-5', 'GPT-5-Thinking'], // 5, use name after devarious
     // '5': [
     //     ['GPT-5', 'Auto'],
