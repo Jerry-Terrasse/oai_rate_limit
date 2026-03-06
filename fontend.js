@@ -374,6 +374,7 @@ function getModelTargets() {
 
 function switchModel(target) {
     window.switch_state = 'DOING';
+    var targets = {};
 
     // expand the model switcher
     const model_bar = getModelBarFlexible();
@@ -385,7 +386,7 @@ function switchModel(target) {
             clearInterval(do_switch);
             return;
         }
-        const targets = getModelTargets();
+        targets = getModelTargets();
         // console.log(`do_switch: ${targets}`);
         if (target in targets) {
             // simulateClick(targets[target]);
@@ -416,6 +417,7 @@ function switchModel(target) {
     setTimeout(() => {
         if (window.switch_state !== 'DONE') {
             console.log(`Failed to switch to ${target}`);
+            console.log(`Available targets: ${Object.keys(targets)}`)
             window.switch_state = 'DONE';
         }
     }, 1000);
