@@ -2,7 +2,7 @@
 // @name         ChatGPT Rate Limit - Frontend
 // @namespace    http://terase.cn
 // @license      MIT
-// @version      5.0
+// @version      5.1
 // @description  A tool to know your ChatGPT Rate Limit.
 // @author       Terrasse
 // @match        https://chatgpt.com/*
@@ -118,8 +118,15 @@ function createTooltipHTML() {
 
 function getCurrentModel() {
     var bar = document.getElementById("crl_bar");
-    var model = bar.previousElementSibling.innerText;
-    return normalizeModelName(model);
+    var model = bar.previousElementSibling.innerText.trim();
+    if (model) {
+        return normalizeModelName(model);
+    }
+
+    const isThinking = !!document.querySelector(
+        '[data-testid="composer-footer-actions"] button.__composer-pill-remove + button[aria-haspopup="menu"]'
+    );
+    return isThinking ? "GPT-5-Thinking" : "GPT-5";
 }
 
 function updateStatusText() {
