@@ -2,7 +2,7 @@
 // @name         ChatGPT Rate Limit - Frontend
 // @namespace    http://terase.cn
 // @license      MIT
-// @version      5.1
+// @version      5.2
 // @description  A tool to know your ChatGPT Rate Limit.
 // @author       Terrasse
 // @match        https://chatgpt.com/*
@@ -30,7 +30,7 @@ window.model_window = {
 }
 window.devarious = [
     // names in API
-    [/^gpt-5(\.\d+)?$/, "GPT-5"],
+    [/^gpt-5(-\d+)?$/, "GPT-5"],
     [/^gpt-5(-\d+)?-instant$/, "GPT-5"],
     [/^gpt-5(-\d+)?-thinking$/, "GPT-5-Thinking"],
 
