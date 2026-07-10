@@ -15,6 +15,8 @@
 (function() {
     'use strict';
 
+const rateLimitEnabled = false;
+
 window.model_status = {
     "o3": -1,
     // "o4-mini-high": -1,
@@ -118,7 +120,9 @@ function createTooltipHTML() {
 
 function getCurrentModel() {
     var bar = document.getElementById("crl_bar");
-    var model = bar.previousElementSibling.innerText.trim();
+    var model = bar
+        ? bar.previousElementSibling.innerText.trim()
+        : (getModelBarFlexible()?.innerText.trim() || "");
     if (model) {
         return normalizeModelName(model);
     }
@@ -143,6 +147,7 @@ function updateStatusText() {
     }
 }
 
+if (rateLimitEnabled) {
 (function(fetch) {
     window.fetch = function(input, init) {
         var method = 'GET';
@@ -179,6 +184,7 @@ function updateStatusText() {
         return fetch.apply(this, arguments);
     };
 })(window.fetch);
+}
 
 function receiveMessage(event) { // Accept: type="status"
     if (event.origin !== window.location.origin) return;
@@ -195,7 +201,9 @@ function receiveMessage(event) { // Accept: type="status"
     }
 }
 
-window.addEventListener('message', receiveMessage, false);
+if (rateLimitEnabled) {
+    window.addEventListener('message', receiveMessage, false);
+}
 
 function updateAll() {
     // console.log("Update All");
@@ -311,10 +319,12 @@ function tryAddFrontendItems() {
     }
 }
 
-setInterval(updateAll, 60000); // Refresh every 60s
-setTimeout(() => {
-    setInterval(tryAddFrontendItems, 200); // Make sure the bar is always there
-}, 3000); // Wait for the page to load
+if (rateLimitEnabled) {
+    setInterval(updateAll, 60000); // Refresh every 60s
+    setTimeout(() => {
+        setInterval(tryAddFrontendItems, 200); // Make sure the bar is always there
+    }, 3000); // Wait for the page to load
+}
 
 
 // ====== Model Switcher ======
@@ -447,7 +457,7 @@ window.addEventListener('keydown', function(e) {
     }
     
     // Show tooltip on Ctrl+/
-    if (e.ctrlKey && e.key === '/') {
+    if (rateLimitEnabled && e.ctrlKey && e.key === '/') {
         e.preventDefault();
         e.stopPropagation();
         
@@ -464,7 +474,9 @@ window.addEventListener('keydown', function(e) {
 });
 
 // Add global click listener for tooltip
-document.addEventListener('click', handleGlobalClick, true);
+if (rateLimitEnabled) {
+    document.addEventListener('click', handleGlobalClick, true);
+}
 
 // debugging tools
 function debugModelBar() {

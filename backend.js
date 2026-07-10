@@ -17,17 +17,24 @@
 (function() {
     'use strict';
 
-var api_url = localStorage.getItem('oairl_api_url');
-var api_key = localStorage.getItem('oairl_api_key');
+const rateLimitEnabled = false;
 
-if (!api_url || !api_url.startsWith('https')) {
-    api_url = prompt('Please enter [ChatGPT Rate Limit] API URL');
-    localStorage.setItem('oairl_api_url', api_url);
-}
+var api_url;
+var api_key;
 
-if (!api_key || !/^[A-Za-z0-9]{32}$/.test(api_key)) {
-    api_key = prompt('Please enter [ChatGPT Rate Limit] API Key (32 characters)');
-    localStorage.setItem('oairl_api_key', api_key);
+if (rateLimitEnabled) {
+    api_url = localStorage.getItem('oairl_api_url');
+    api_key = localStorage.getItem('oairl_api_key');
+
+    if (!api_url || !api_url.startsWith('https')) {
+        api_url = prompt('Please enter [ChatGPT Rate Limit] API URL');
+        localStorage.setItem('oairl_api_url', api_url);
+    }
+
+    if (!api_key || !/^[A-Za-z0-9]{32}$/.test(api_key)) {
+        api_key = prompt('Please enter [ChatGPT Rate Limit] API Key (32 characters)');
+        localStorage.setItem('oairl_api_key', api_key);
+    }
 }
 
 function requestAPI(model, method, onload) {
@@ -76,7 +83,9 @@ function receiveMessage(event) { // Accept: type="put" or "get"
     }
 }
 
-window.addEventListener('message', receiveMessage, false);
+if (rateLimitEnabled) {
+    window.addEventListener('message', receiveMessage, false);
+}
 
 var resetKeyCounter = 0;
 var lastClickTime = 0;
@@ -95,11 +104,13 @@ function resetKey() {
     location.reload();
 }
 
-window.addEventListener('click', function(event) {
-  if (event.target && event.target.id == 'crl_bar') {
-    resetKey();
-  }
-});
+if (rateLimitEnabled) {
+    window.addEventListener('click', function(event) {
+      if (event.target && event.target.id == 'crl_bar') {
+        resetKey();
+      }
+    });
+}
 
 // ================ Proxy Protect ================
 
@@ -152,7 +163,9 @@ function checkAllowed(ip) {
 }
 
 function isOverlayReady() {
-    return !!document.body && !!document.querySelector(overlayReadySelector);
+    return !!document.body && (
+        !rateLimitEnabled || !!document.querySelector(overlayReadySelector)
+    );
 }
 
 function stopOverlayReadyObserver() {
